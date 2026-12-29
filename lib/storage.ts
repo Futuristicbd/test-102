@@ -5,8 +5,9 @@ import { del, get, put } from "@vercel/blob";
 
 const localDir = process.env.STORAGE_DIR ? path.resolve(process.env.STORAGE_DIR) : null;
 
-// A Blob store is either public or private and the SDK must be told which; learn it on first use.
-let access: "public" | "private" | null = null;
+// A Blob store is either public or private and the SDK must be told which. Set BLOB_ACCESS, or it's learned on first use.
+const preset = process.env.BLOB_ACCESS;
+let access: "public" | "private" | null = preset === "public" || preset === "private" ? preset : null;
 async function withAccess<T>(fn: (a: "public" | "private") => Promise<T>): Promise<T> {
   if (access) return fn(access);
   try {
