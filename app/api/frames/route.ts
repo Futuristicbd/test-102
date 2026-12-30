@@ -3,9 +3,9 @@ import { ApiError, ipHash, rateLimit, route } from "@/lib/api";
 import { currentUser, limitsFor } from "@/lib/auth";
 import { byManageKey } from "@/lib/campaigns";
 import { db } from "@/lib/db";
+import { HEIGHT, shapeOf, WIDTH } from "@/lib/draw-frame";
 import { deleteImages, saveImage } from "@/lib/storage";
 
-const SIZE = 1080;
 const MAX = 4.4 * 1024 * 1024; // Vercel refuses request bodies over 4.5 MB
 
 const isPng = (b: Buffer) => b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
@@ -27,14 +27,16 @@ export const POST = route(async (req) => {
   if (!isPng(input) && !isWebp(input)) throw new ApiError(400, "imageType");
 
   const open = () => sharp(input, { limitInputPixels: 40_000_000 });
-  let full: Buffer, thumb: Buffer;
+  let full: Buffer, thumb: Buffer, height: number;
   try {
-    const { width, height } = await open().metadata();
-    if (Math.abs(width / height - 1) > 0.02) throw new ApiError(400, "imageSquare");
+    const meta = await open().metadata();
+    const shape = shapeOf(meta.width, meta.height);
+    if (!shape) throw new ApiError(400, "imageShape");
+    height = HEIGHT[shape];
     if ((await open().stats()).isOpaque) throw new ApiError(400, "imageOpaque");
     [full, thumb] = await Promise.all([
-      open().resize(SIZE, SIZE, { fit: "fill" }).webp({ quality: 92, alphaQuality: 100 }).toBuffer(),
-      open().resize(480, 480, { fit: "fill" }).webp({ quality: 80 }).toBuffer(),
+      open().resize(WIDTH, height, { fit: "fill" }).webp({ quality: 92, alphaQuality: 100 }).toBuffer(),
+      open().resize(480, Math.round((height * 480) / WIDTH), { fit: "fill" }).webp({ quality: 80 }).toBuffer(),
     ]);
   } catch (e) {
     throw e instanceof ApiError ? e : new ApiError(400, "imageType");
@@ -43,7 +45,7 @@ export const POST = route(async (req) => {
   const [path, thumbPath] = await Promise.all([saveImage(full), saveImage(thumb)]);
   const [row] = await db()`
     insert into frames (path, thumb_path, width, height, bytes)
-    values (${path}, ${thumbPath}, ${SIZE}, ${SIZE}, ${full.length + thumb.length}) returning id`;
+    values (${path}, ${thumbPath}, ${WIDTH}, ${height}, ${full.length + thumb.length}) returning id`;
   await sweep();
   return { id: row.id };
 });

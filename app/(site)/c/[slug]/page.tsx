@@ -34,24 +34,19 @@ export default async function CampaignPage({ params }: Props) {
   return (
     <Public>
       <main className="campaign" style={{ "--page": colorOf(c.color) } as React.CSSProperties}>
-        <header>
-          <h1>{c.title}</h1>
-          {c.organizer && <p>{c.organizer}</p>}
-        </header>
         <div className="wide">
-          <Editor campaign={{ id: c.id, slug: c.slug, frames: c.frames, captions: c.captions }} />
-          <div className="about">
-            {(c.description || c.downloads > 0) && (
-              <div>
-                {c.description && <p className="prose">{c.description}</p>}
-                {c.downloads > 0 && <p className="hint">{t(`${num(c.downloads, lang)} বার ডাউনলোড হয়েছে`, `Downloaded ${num(c.downloads, lang)} times`)}</p>}
-              </div>
-            )}
+          <Editor campaign={{ id: c.id, slug: c.slug, frames: c.frames, tall: c.tall, captions: c.captions }}>
+            <h1>{c.title}</h1>
+            {c.organizer && <p className="organizer">{c.organizer}</p>}
+            {c.description && <p className="prose">{c.description}</p>}
+          </Editor>
+          <section className="invite">
             <div>
               <h2>{t("বন্ধুদের জানান", "Tell your friends")}</h2>
-              <SharePanel slug={c.slug} title={c.title} />
+              {c.downloads > 0 && <p className="hint">{t(`এ পর্যন্ত ${num(c.downloads, lang)} বার ডাউনলোড হয়েছে`, `Downloaded ${num(c.downloads, lang)} times so far`)}</p>}
             </div>
-          </div>
+            <SharePanel slug={c.slug} title={c.title} />
+          </section>
           <ReportButton id={c.id} />
         </div>
       </main>

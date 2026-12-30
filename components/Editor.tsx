@@ -1,23 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { HEIGHT, WIDTH } from "@/lib/draw-frame";
 import { api, copyText, CopyButton, loadImage, toBlob, useAction, useT } from "./client";
 
-const SIZE = 1080;
 const clampZoom = (z: number) => Math.min(5, Math.max(0.3, z));
 type Point = { x: number; y: number };
 
-export function Editor({ campaign }: { campaign: { id: string; slug: string; frames: string[]; captions: string[] } }) {
+type Props = {
+  campaign: { id: string; slug: string; frames: string[]; tall: boolean[]; captions: string[] };
+  /** The campaign's title and details, placed above the controls. */
+  children: ReactNode;
+};
+
+export function Editor({ campaign, children }: Props) {
   const t = useT();
   const canvas = useRef<HTMLCanvasElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const photo = useRef<HTMLImageElement | null>(null);
   const frame = useRef<HTMLImageElement | null>(null);
-  const view = useRef({ x: SIZE / 2, y: SIZE / 2, zoom: 1, base: 1, rot: 0 });
+  const sitter = useRef<HTMLImageElement | null>(null);
+  // x and y are measured from the middle, so the photo stays put when the frame's shape changes.
+  const view = useRef({ x: 0, y: 0, zoom: 1, rot: 0 });
   const pointers = useRef(new Map<number, Point>());
 
   const [active, setActive] = useState(0);
+  const height = campaign.tall[active] ? HEIGHT.portrait : HEIGHT.square;
   const [hasPhoto, setHasPhoto] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [caption, setCaption] = useState(0);
@@ -27,29 +36,24 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
   const draw = useCallback(() => {
     const g = canvas.current?.getContext("2d");
     if (!g) return;
+    const { width: w, height: h } = g.canvas;
+    const cover = (img: HTMLImageElement) => Math.max(w / img.width, h / img.height);
     g.fillStyle = "#fff";
-    g.fillRect(0, 0, SIZE, SIZE);
+    g.fillRect(0, 0, w, h);
     const p = photo.current;
     if (p) {
       const v = view.current;
-      const s = v.base * v.zoom;
+      const s = cover(p) * v.zoom;
       g.save();
-      g.translate(v.x, v.y);
+      g.translate(w / 2 + v.x, h / 2 + v.y);
       g.rotate((v.rot * Math.PI) / 180);
       g.drawImage(p, (-p.width * s) / 2, (-p.height * s) / 2, p.width * s, p.height * s);
       g.restore();
-    } else {
-      g.fillStyle = "#FFE3A3";
-      g.fillRect(0, 0, SIZE, SIZE);
-      g.fillStyle = "#3B1346";
-      g.beginPath();
-      g.arc(540, 400, 170, 0, 7);
-      g.fill();
-      g.beginPath();
-      g.ellipse(540, 1000, 350, 380, 0, Math.PI, 0);
-      g.fill();
+    } else if (sitter.current) {
+      const s = cover(sitter.current);
+      g.drawImage(sitter.current, (w - sitter.current.width * s) / 2, 0, sitter.current.width * s, sitter.current.height * s);
     }
-    if (frame.current) g.drawImage(frame.current, 0, 0, SIZE, SIZE);
+    if (frame.current) g.drawImage(frame.current, 0, 0, w, h);
   }, []);
 
   useEffect(() => {
@@ -58,7 +62,16 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
 
   useEffect(() => {
     let current = true;
+    frame.current = null; // it may have the other shape
     draw();
+    if (!sitter.current) {
+      void loadImage("/sitter-1.webp")
+        .then((img) => {
+          sitter.current = img;
+          draw();
+        })
+        .catch(() => {});
+    }
     void loadImage(`/api/frames/${campaign.frames[active]}`)
       .then((img) => {
         if (!current) return;
@@ -76,8 +89,8 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
       const v = view.current;
       const next = clampZoom(z);
       // Zoom around the middle of the picture, not the middle of the photo.
-      v.x = SIZE / 2 + ((v.x - SIZE / 2) * next) / v.zoom;
-      v.y = SIZE / 2 + ((v.y - SIZE / 2) * next) / v.zoom;
+      v.x *= next / v.zoom;
+      v.y *= next / v.zoom;
       v.zoom = next;
       setZoom(next);
       draw();
@@ -86,9 +99,7 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
   );
 
   function reset() {
-    const p = photo.current;
-    if (!p) return;
-    view.current = { x: SIZE / 2, y: SIZE / 2, zoom: 1, base: Math.max(SIZE / p.width, SIZE / p.height), rot: 0 };
+    view.current = { x: 0, y: 0, zoom: 1, rot: 0 };
     setZoom(1);
     draw();
   }
@@ -124,7 +135,7 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
       const dist = (p: Point) => Math.hypot(p.x - other.x, p.y - other.y) || 1;
       zoomTo((view.current.zoom * dist(now)) / dist(prev));
     }
-    const k = SIZE / canvas.current!.getBoundingClientRect().width / (other ? 2 : 1);
+    const k = WIDTH / canvas.current!.getBoundingClientRect().width / (other ? 2 : 1);
     view.current.x += (now.x - prev.x) * k;
     view.current.y += (now.y - prev.y) * k;
     draw();
@@ -153,11 +164,12 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
 
   return (
     <div className="editor">
+      <div className="editor-intro">{children}</div>
       <div className="editor-stage">
         <canvas
           ref={canvas}
-          width={SIZE}
-          height={SIZE}
+          width={WIDTH}
+          height={height}
           role="img"
           aria-label={t("ফ্রেমসহ আপনার ছবি", "Your photo in the frame")}
           className={hasPhoto ? "is-live" : ""}
@@ -208,10 +220,10 @@ export function Editor({ campaign }: { campaign: { id: string; slug: string; fra
                 key={id}
                 type="button"
                 aria-pressed={i === active}
-                aria-label={t(`ফ্রেম ${i + 1}`, `Frame ${i + 1}`)}
+                aria-label={campaign.tall[i] ? t(`ফ্রেম ${i + 1}, portrait`, `Frame ${i + 1}, portrait`) : t(`ফ্রেম ${i + 1}, square`, `Frame ${i + 1}, square`)}
                 onClick={() => setActive(i)}
               >
-                <img src={`/api/frames/${id}?thumb`} alt="" width={96} height={96} />
+                <img className="sitter" src={`/api/frames/${id}?thumb`} alt="" />
               </button>
             ))}
           </fieldset>

@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { TransactionSql } from "postgres";
 import { ApiError } from "./api";
 import { currentUser, isSuper, limitsFor, sha256, type User } from "./auth";
-import { COLORS } from "./colors";
+import { COLORS, DEFAULT_COLOR } from "./colors";
 import { db } from "./db";
 import type { Limits } from "./settings";
 import { deleteImages } from "./storage";
@@ -27,6 +27,8 @@ export type Campaign = {
   downloads: number;
   created_at: Date;
   frames: string[];
+  /** For each frame: is it portrait (4:5)? Otherwise it's square. */
+  tall: boolean[];
   owner: string | null;
 };
 /** What the edit form needs, safe to send to the browser. */
@@ -38,7 +40,8 @@ export const isUuid = (s: unknown): s is string => typeof s === "string" && UUID
 const columns = () => db()`
   c.id, c.slug, c.title, c.description, c.organizer, c.color, c.captions, c.owner_id, c.status, c.review_note,
   c.listed, c.featured, c.expires_at, c.views, c.downloads, c.created_at, u.username as owner,
-  coalesce((select array_agg(f.id::text order by f.sort) from frames f where f.campaign_id = c.id), '{}') as frames`;
+  coalesce((select array_agg(f.id::text order by f.sort) from frames f where f.campaign_id = c.id), '{}') as frames,
+  coalesce((select array_agg(f.height > f.width order by f.sort) from frames f where f.campaign_id = c.id), '{}') as tall`;
 
 /** What the public may see. Disabling an admin hides their campaigns too. */
 const visible = () => db()`
@@ -121,7 +124,7 @@ function parse(b: Record<string, unknown>, limits: Limits) {
       title,
       description: text(b.description, 2000),
       organizer: text(b.organizer, 100),
-      color: String(b.color) in COLORS ? String(b.color) : "rani",
+      color: String(b.color) in COLORS ? String(b.color) : DEFAULT_COLOR,
       listed: b.listed !== false,
     },
     captions,

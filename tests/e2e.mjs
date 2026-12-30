@@ -11,11 +11,11 @@ const SUPER = { username: process.env.SUPERADMIN_USERNAME, password: process.env
 if (SHOTS) await mkdir(SHOTS, { recursive: true });
 
 const png = (svg) => sharp(Buffer.from(svg)).png().toBuffer();
-const frameFile = async (color) => ({
+const frameFile = async (color, height = 1200) => ({
   name: "frame.png",
   mimeType: "image/png",
   buffer: await png(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200"><path fill-rule="evenodd" d="M0 0h1200v1200H0z M100 100h1000v900H100z" fill="${color}"/></svg>`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="${height}"><path fill-rule="evenodd" d="M0 0h1200v${height}H0z M100 100h1000v900H100z" fill="${color}"/></svg>`,
   ),
 });
 
@@ -56,6 +56,17 @@ await check("home page works on a phone", async () => {
   await anon.goto("/");
   await anon.waitForLoadState("networkidle");
   await shot(anon, "home-mobile");
+  await anon.setInputFiles("[data-testid=hero-photo]", {
+    name: "me.jpg",
+    mimeType: "image/jpeg",
+    buffer: await sharp({ create: { width: 600, height: 800, channels: 3, background: "#ff0000" } }).jpeg().toBuffer(),
+  });
+  await anon.waitForFunction(() =>
+    [...document.querySelectorAll(".hero-wall canvas")].every((c) => {
+      const [r, g] = c.getContext("2d").getImageData(c.width / 2, c.height * 0.45, 1, 1).data;
+      return r > 240 && g < 20;
+    }),
+  );
 });
 
 await check("anyone can make a frame and launch a campaign without an account", async () => {
@@ -65,8 +76,15 @@ await check("anyone can make a frame and launch a campaign without an account", 
   await shot(anon, "maker-mobile");
   await anon.getByRole("button", { name: "এই ফ্রেম যোগ করুন" }).click();
   await anon.waitForSelector(".frame-list li");
-  await anon.setInputFiles("[data-testid=frame]", await frameFile("#0a6bb8"));
+  await anon.getByRole("button", { name: "এটার portrait সাইজও বানান" }).click();
+  await anon.waitForFunction(() => document.querySelector(".maker canvas").height === 1350);
+  await shot(anon, "maker-portrait-mobile");
+  await anon.getByRole("button", { name: "এই ফ্রেম যোগ করুন" }).click();
   await anon.waitForSelector(".frame-list li:nth-child(2)");
+  await anon.setInputFiles("[data-testid=frame]", await frameFile("#0a6bb8"));
+  await anon.waitForSelector(".frame-list li:nth-child(3)");
+  await anon.setInputFiles("[data-testid=frame]", await frameFile("#0f6b4f", 1500));
+  await anon.waitForSelector(".frame-list li:nth-child(4)");
   await anon.fill(".caption-input textarea", "বিজয়ের শুভেচ্ছা! #বিজয়দিবস");
   await shot(anon, "create-mobile");
   await anon.click(".submit .btn");
@@ -80,7 +98,7 @@ await check("anyone can make a frame and launch a campaign without an account", 
 });
 
 const guest = await newPage();
-await check("a visitor adds a photo, switches frame, adjusts and downloads 1080x1080 with the caption", async () => {
+await check("a visitor adds a photo, switches frame, adjusts and downloads square 1080x1080 and portrait 1080x1350 with the caption", async () => {
   await guest.goto(`/c/${slug}`);
   await guest.setInputFiles("[data-testid=photo]", {
     name: "me.jpg",
@@ -88,7 +106,7 @@ await check("a visitor adds a photo, switches frame, adjusts and downloads 1080x
     buffer: await sharp({ create: { width: 900, height: 1600, channels: 3, background: "#ff0000" } }).jpeg().toBuffer(),
   });
   await guest.waitForSelector(".tools");
-  await guest.click(".frames button:nth-of-type(2)");
+  await guest.click(".frames button:nth-of-type(3)");
   await guest.waitForLoadState("networkidle");
   const box = await guest.locator(".editor canvas").boundingBox();
   await guest.mouse.move(box.x + 150, box.y + 150);
@@ -99,18 +117,30 @@ await check("a visitor adds a photo, switches frame, adjusts and downloads 1080x
   await guest.getByRole("button", { name: "আগের মতো" }).click();
   const [download] = await Promise.all([guest.waitForEvent("download"), guest.click(".editor-side .btn.primary")]);
   assert.equal(download.suggestedFilename(), `${slug}.png`);
-  const image = sharp(await download.path());
-  const { width, height } = await image.metadata();
-  assert.deepEqual([width, height], [1080, 1080]);
-  const { data, info } = await image.removeAlpha().raw().toBuffer({ resolveWithObject: true });
-  const at = (x, y) => [...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)];
-  const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 12);
-  assert.ok(near(at(540, 400), [254, 0, 0]), `photo shows in the window: ${at(540, 400)}`);
-  assert.ok(near(at(20, 20), [10, 107, 184]), `second frame is on top: ${at(20, 20)}`);
+  const verify = async (path, size, frameColor) => {
+    const { data, info } = await sharp(path).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    assert.deepEqual([info.width, info.height], size);
+    const at = (x, y) => [...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)];
+    const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) < 12);
+    assert.ok(near(at(540, 400), [254, 0, 0]), `photo shows in the window: ${at(540, 400)}`);
+    assert.ok(near(at(20, 20), frameColor), `the chosen frame is on top: ${at(20, 20)}`);
+    assert.ok(near(at(540, size[1] - 20), frameColor), `the frame reaches the bottom: ${at(540, size[1] - 20)}`);
+  };
+  await verify(await download.path(), [1080, 1080], [10, 107, 184]);
   await guest.waitForSelector(".result[open]");
   assert.equal(await guest.evaluate(() => navigator.clipboard.readText()), "বিজয়ের শুভেচ্ছা! #বিজয়দিবস");
   await shot(guest, "result-mobile");
   await guest.getByRole("button", { name: "বন্ধ করুন" }).click();
+  await guest.click(".frames button:nth-of-type(4)");
+  await guest.waitForFunction(() => document.querySelector(".editor canvas").height === 1350);
+  await guest.waitForLoadState("networkidle");
+  const [tall] = await Promise.all([guest.waitForEvent("download"), guest.click(".editor-side .btn.primary")]);
+  await verify(await tall.path(), [1080, 1350], [15, 107, 79]);
+  await guest.waitForSelector(".result[open]");
+  await shot(guest, "result-portrait-mobile");
+  await guest.getByRole("button", { name: "বন্ধ করুন" }).click();
+  await guest.click(".frames button:nth-of-type(2)");
+  await guest.waitForLoadState("networkidle");
   await shot(guest, "campaign-mobile");
 });
 
@@ -128,7 +158,7 @@ await check("the server refuses bad images", async () => {
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>');
   assert.equal(await errorOf(await send(svg)), "400 imageType");
   assert.equal(await errorOf(await send(await png('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500"><path d="M0 0h500v500H0z"/></svg>'))), "400 imageOpaque");
-  assert.equal(await errorOf(await send(await png('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="300"/>'))), "400 imageSquare");
+  assert.equal(await errorOf(await send(await png('<svg xmlns="http://www.w3.org/2000/svg" width="500" height="300"/>'))), "400 imageShape");
 });
 
 await check("strangers can't change a campaign, the private link can", async () => {
@@ -137,7 +167,7 @@ await check("strangers can't change a campaign, the private link can", async () 
   const evil = await guest.request.post("/api/campaigns", { data: {}, headers: { origin: "https://evil.example" } });
   assert.equal(await errorOf(evil), "403 forbidden");
   await anon.goto(manageUrl);
-  assert.match(await anon.innerText(".stats"), /১/); // one download counted
+  assert.match(await anon.innerText(".stats"), /২/); // two downloads counted
   await anon.fill(".input-big", "বিজয় দিবস, নতুন নাম");
   await anon.click(".submit .btn");
   await anon.waitForSelector(".submit .ok");

@@ -1,11 +1,12 @@
 /** Page colours a campaign can use. All pass WCAG AA with white text. */
 export const COLORS = {
-  rani: "#C2185B",
-  leaf: "#0B7A4B",
-  sky: "#0A6BB8",
-  brick: "#B93815",
-  violet: "#6A35B5",
-  ink: "#3B1346",
+  cobalt: "#2440E6",
+  forest: "#0F6B4F",
+  crimson: "#B4233C",
+  plum: "#7A2E63",
+  ocean: "#0B6684",
+  ink: "#12172B",
 } as const;
 export type Color = keyof typeof COLORS;
-export const colorOf = (c: string) => COLORS[c as Color] ?? COLORS.rani;
+export const DEFAULT_COLOR: Color = "cobalt";
+export const colorOf = (c: string) => COLORS[c as Color] ?? COLORS[DEFAULT_COLOR];

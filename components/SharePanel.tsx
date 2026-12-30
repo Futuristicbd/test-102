@@ -17,7 +17,7 @@ export function SharePanel({ slug, title, invite }: { slug: string; title: strin
 
   async function openQr() {
     const QR = await import("qrcode");
-    setQr(await QR.toDataURL(url, { width: 1000, margin: 2, color: { dark: "#3B1346" } }));
+    setQr(await QR.toDataURL(url, { width: 1000, margin: 2, color: { dark: "#12172B" } }));
     setShowQr(true);
   }
 

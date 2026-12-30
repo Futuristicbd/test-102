@@ -50,7 +50,7 @@ export default async function All({ searchParams }: { searchParams: Promise<{ st
       <ul className="rows">
         {rows.map((c) => (
           <li key={c.id}>
-            <img className="checker" src={`/api/frames/${c.frames[0]}?thumb`} alt="" width={56} height={56} />
+            <img className="sitter" src={`/api/frames/${c.frames[0]}?thumb`} alt="" />
             <div className="grow">
               <Link href={`/staff/campaigns/${c.id}`}><strong>{c.title}</strong></Link>
               <span className="hint">

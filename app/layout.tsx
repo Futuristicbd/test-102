@@ -1,4 +1,4 @@
-import "@fontsource-variable/anek-bangla/wdth.css";
+import "@fontsource-variable/anek-bangla/index.css";
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { LangProvider } from "@/components/client";
@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#FFB300" };
+export const viewport: Viewport = { themeColor: "#ffffff" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();

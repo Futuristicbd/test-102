@@ -27,7 +27,7 @@ const ERRORS: Record<string, [string, string]> = {
   slugTaken: ["এই লিংকটি আগেই নেওয়া হয়েছে। অন্য একটি দিন।", "That link is taken. Pick another."],
   closed: ["এখন শুধু admin ক্যাম্পেইন বানাতে পারেন।", "Only admins can create campaigns right now."],
   imageType: ["PNG বা WebP ফাইল দিন।", "Use a PNG or WebP file."],
-  imageSquare: ["ফ্রেমটি বর্গাকার (1:1) হতে হবে, যেমন 1080×1080।", "The frame must be square (1:1), for example 1080×1080."],
+  imageShape: ["ফ্রেমের সাইজ square 1080×1080 (1:1) অথবা portrait 1080×1350 (4:5) হতে হবে।", "Frames must be square 1080×1080 (1:1) or portrait 1080×1350 (4:5)."],
   imageOpaque: ["ফ্রেমে স্বচ্ছ (transparent) জায়গা নেই, তাই ছবি দেখা যাবে না। PNG হিসেবে transparent background সহ export করুন।", "This frame has no transparent area, so no photo would show. Export it as a PNG with a transparent background."],
   imageLarge: ["ফাইলটি অনেক বড়। 4 MB-এর কম দিন।", "The file is too large. Keep it under 4 MB."],
   username: ["ইউজারনেমে ৩ থেকে ৩০টি ছোট হাতের ইংরেজি অক্ষর, সংখ্যা, . _ বা - দিন।", "Usernames use 3 to 30 lowercase letters, numbers, dots, _ or -."],

@@ -32,7 +32,7 @@ create table campaigns (
   title        text not null,
   description  text not null default '',
   organizer    text not null default '',
-  color        text not null default 'rani',
+  color        text not null default 'cobalt',
   captions     jsonb not null default '[]',
   owner_id     uuid references users on delete set null,
   manage_hash  text,

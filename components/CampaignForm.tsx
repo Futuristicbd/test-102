@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { Editable } from "@/lib/campaigns";
-import { COLORS, type Color } from "@/lib/colors";
+import { COLORS, DEFAULT_COLOR, type Color } from "@/lib/colors";
+import { HEIGHT, shapeOf, WIDTH } from "@/lib/draw-frame";
 import { readMine, saveMine } from "@/lib/my-campaigns";
 import type { Limits } from "@/lib/settings";
 import { api, CopyButton, loadImage, RequestError, toBlob, useAction, useT } from "./client";
@@ -23,13 +24,16 @@ async function prepare(file: Blob): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await loadImage(url);
-    if (Math.abs(img.width / img.height - 1) > 0.02) throw new RequestError("imageSquare");
+    const shape = shapeOf(img.width, img.height);
+    if (!shape) throw new RequestError("imageShape");
+    const height = HEIGHT[shape];
     const c = document.createElement("canvas");
-    c.width = c.height = 1080;
+    c.width = WIDTH;
+    c.height = height;
     const g = c.getContext("2d")!;
     g.imageSmoothingQuality = "high";
-    g.drawImage(img, 0, 0, 1080, 1080);
-    const px = g.getImageData(0, 0, 1080, 1080).data;
+    g.drawImage(img, 0, 0, WIDTH, height);
+    const px = g.getImageData(0, 0, WIDTH, height).data;
     let clear = false;
     for (let i = 3; i < px.length && !clear; i += 4) clear = px[i] < 250;
     if (!clear) throw new RequestError("imageOpaque");
@@ -49,7 +53,7 @@ export function CampaignForm({ limits, staff, initial, manageKey }: Props) {
   const [organizer, setOrganizer] = useState(initial?.organizer ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [captions, setCaptions] = useState<string[]>(initial?.captions.length ? initial.captions : [""]);
-  const [color, setColor] = useState(initial?.color ?? "rani");
+  const [color, setColor] = useState(initial?.color ?? DEFAULT_COLOR);
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [endsOn, setEndsOn] = useState(initial?.endsOn ?? "");
   const [listed, setListed] = useState(initial?.listed ?? true);
@@ -118,7 +122,7 @@ export function CampaignForm({ limits, staff, initial, manageKey }: Props) {
           <ul className="frame-list">
             {frames.map((id, i) => (
               <li key={id}>
-                <img className="checker" src={`/api/frames/${id}?thumb`} alt={t(`ফ্রেম ${i + 1}`, `Frame ${i + 1}`)} />
+                <img className="sitter" src={`/api/frames/${id}?thumb`} alt={t(`ফ্রেম ${i + 1}`, `Frame ${i + 1}`)} />
                 {i === 0 ? (
                   <span className="hint">{t("শেয়ার করলে এটি দেখাবে", "Shown when shared")}</span>
                 ) : (
@@ -161,7 +165,7 @@ export function CampaignForm({ limits, staff, initial, manageKey }: Props) {
               />
             </div>
             <p className="hint">
-              {t("আপলোড করলে বর্গাকার PNG দিন, মাঝখানে ছবির জায়গাটা transparent রেখে।", "Uploads must be a square PNG with a transparent area for the photo.")}
+              {t("আপলোড করলে PNG দিন, ছবির জায়গাটা transparent রেখে। সাইজ: square 1080×1080 বা portrait 1080×1350।", "Upload a PNG with a transparent area for the photo. Size: square 1080×1080 or portrait 1080×1350.")}
             </p>
           </>
         )}
@@ -169,10 +173,7 @@ export function CampaignForm({ limits, staff, initial, manageKey }: Props) {
         {making && !full && (
           <FrameMaker
             title={title}
-            onDone={async (png) => {
-              await addFrame(png);
-              setMaking(false);
-            }}
+            onDone={addFrame}
           />
         )}
       </section>
