@@ -15,18 +15,18 @@ export default async function Home() {
       <main>
         <section className="hero">
           <div className="hero-text">
-            <h1>{t("আপনার ইভেন্টের ফ্রেম, সবার ছবিতে", "Your event's frame on everyone's photo")}</h1>
+            <h1>{t("যেকোনো ইভেন্টের ফটো ফ্রেম বানিয়ে শেয়ার করুন", "Make a photo frame for any event and share it")}</h1>
             <p>
               {t(
-                "ফ্রেম দিন, একটা লিংক পান। লিংক খুলে সবাই নিজের ছবি বসিয়ে ডাউনলোড আর পোস্ট করবে।",
-                "Add a frame, get a link. People open it, drop in their photo, download and post.",
+                "আপনি শুধু লিংকটা পাঠাবেন। সবাই সেখানে নিজের ছবিতে ফ্রেম বসিয়ে ডাউনলোড করতে পারবে।",
+                "Just send the link. Everyone can put the frame on their own photo and download it.",
               )}
             </p>
             <div className="row">
               {(s.openCreation || user) && <Link href="/create" className="btn primary big">{t("ক্যাম্পেইন বানান", "Create a campaign")}</Link>}
               {latest.length > 0 && <Link href="/explore" className="btn big">{t("ক্যাম্পেইন দেখুন", "Browse campaigns")}</Link>}
             </div>
-            {s.openCreation && <p className="hint">{t("ফ্রি, অ্যাকাউন্ট লাগে না।", "Free, no account needed.")}</p>}
+            {s.openCreation && <p className="hint">{t("একদম ফ্রি, অ্যাকাউন্টও খুলতে হবে না।", "Free, no account needed.")}</p>}
           </div>
           <HeroDemo />
         </section>
@@ -34,16 +34,16 @@ export default async function Home() {
           <h2>{t("যেভাবে কাজ করে", "How it works")}</h2>
           <ol>
             <li>
-              <h3>{t("ফ্রেম দিন", "Add a frame")}</h3>
-              <p>{t("নিজের ডিজাইন আপলোড করুন, নয়তো এখানেই বানিয়ে নিন। Square আর portrait দুই সাইজই চলে।", "Upload your design or make one here. Square and portrait both work.")}</p>
+              <h3>{t("ফ্রেম বানান", "Make a frame")}</h3>
+              <p>{t("এখানেই বানাতে পারেন, আবার নিজের ডিজাইনও আপলোড করতে পারেন। Square আর portrait দুই সাইজেই হয়।", "Make one here or upload your own design, in square or portrait.")}</p>
             </li>
             <li>
               <h3>{t("লিংক শেয়ার করুন", "Share the link")}</h3>
-              <p>{t("প্রতিটি ইভেন্টের নিজের পেজ, লিংক আর QR কোড থাকে।", "Every event gets its own page, link and QR code.")}</p>
+              <p>{t("প্রতিটি ইভেন্টের জন্য আলাদা পেজ, লিংক আর QR কোড পাবেন।", "Every event gets its own page, link and QR code.")}</p>
             </li>
             <li>
-              <h3>{t("সবাই পোস্ট করবে", "Everyone posts")}</h3>
-              <p>{t("ছবি বসিয়ে ডাউনলোড করলে ক্যাপশনও কপি হয়ে যায়।", "They add a photo and download. The caption is copied for them.")}</p>
+              <h3>{t("সবাই ছবি পোস্ট করবে", "Everyone posts")}</h3>
+              <p>{t("ছবি ডাউনলোড করার সময় আপনার লেখা ক্যাপশনটাও কপি হয়ে যাবে।", "They add a photo and download. The caption is copied for them.")}</p>
             </li>
           </ol>
         </section>

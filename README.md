@@ -1,6 +1,6 @@
 # FrameMela
 
-যেকোনো ইভেন্টের ফটো ফ্রেম ক্যাম্পেইন। ফ্রেম দিন, লিংক পান, সবাই নিজের ছবি বসিয়ে square বা portrait ছবি আর ক্যাপশন নিয়ে পোস্ট করবে।
+যেকোনো ইভেন্টের ফটো ফ্রেম বানিয়ে শেয়ার করুন। সবাই নিজের ছবিতে ফ্রেম বসিয়ে square বা portrait সাইজে ডাউনলোড করতে পারবে, ক্যাপশনসহ।
 
 A Twibbonize-style photo frame site: Next.js, Postgres (Neon) and Vercel Blob. Bangla first, with an English switch.
 

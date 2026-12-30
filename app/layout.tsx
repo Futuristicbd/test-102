@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: new URL(host ? `https://${host}` : "http://localhost:3000"),
     title: { default: siteName, template: `%s | ${siteName}` },
-    description: t("যেকোনো ইভেন্টের ফটো ফ্রেম ক্যাম্পেইন চালু করুন, লিংক শেয়ার করুন।", "Launch a photo frame campaign for any event and share the link."),
+    description: t("যেকোনো ইভেন্টের ফটো ফ্রেম বানিয়ে শেয়ার করুন। সবাই নিজের ছবিতে ফ্রেম বসিয়ে ডাউনলোড করতে পারবে।", "Make a photo frame for any event and share it. Everyone can put it on their own photo and download it."),
   };
 }
 
